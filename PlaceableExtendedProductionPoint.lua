@@ -3,7 +3,7 @@ Copyright (C) GtX (Andy), 2022
 
 Author: GtX | Andy
 Date: 14.02.2022
-Revision: FS25-04
+Revision: FS25-03
 
 Contact:
 https://forum.giants-software.com
@@ -14,8 +14,8 @@ Free for use in mods (FS25 Only) - no permission needed.
 No modifications may be made to this script, including conversion to other game versions without written permission from GtX | Andy
 Copying or removing any part of this code for external use without written permission from GtX | Andy is prohibited.
 
-Frei verwendbar (Nur LS25) - keine erlaubnis nötig
-Ohne schriftliche Genehmigung von GtX | Andy dürfen keine Änderungen an diesem Skript vorgenommen werden, einschließlich der Konvertierung in andere Spielversionen
+Frei verwendbar (Nur LS25) - keine erlaubnis nÃƒÆ’Ã‚Â¶tig
+Ohne schriftliche Genehmigung von GtX | Andy dÃƒÆ’Ã‚Â¼rfen keine ÃƒÆ’Ã¢â‚¬Å¾nderungen an diesem Skript vorgenommen werden, einschlieÃƒÆ’Ã…Â¸lich der Konvertierung in andere Spielversionen
 Das Kopieren oder Entfernen irgendeines Teils dieses Codes zur externen Verwendung ohne schriftliche Genehmigung von GtX | Andy ist verboten.
 ]]
 
@@ -219,7 +219,11 @@ function PlaceableExtendedProductionPoint:onMinuteChanged(currentMinute)
         local spec = self[specEntryName]
 
         if spec.productionPoint ~= nil and spec.productionPoint.isOwned and spec.productionPoint.collectRainWater then
-            local lastRainScale = g_currentMission.environment.weather:getRainFallScale(spec.productionPoint.collectSnow)
+            local weatherType = RainSimWeatherType.RAIN
+            if spec.productionPoint.collectSnow and g_currentMission.environment.weather:getIsSnowing() then
+                weatherType = RainSimWeatherType.SNOW
+            end
+            local lastRainScale = g_currentMission.environment.weather:getRainFallScale(weatherType)
 
             if lastRainScale > 0.05 then
                 spec.productionPoint:updateRainWaterCollector(lastRainScale)
@@ -595,7 +599,8 @@ function ExtendedProductionPoint:load(components, xmlFile, key, customEnvironmen
         local activeSeasons = {}
 
         for _, seasonName in ipairs(activeSeasonNames) do
-            local season = Season.getByName(seasonName)
+            local upperSeasonName = seasonName:upper()
+            local season = Season[upperSeasonName]
 
             if season ~= nil then
                 activeSeasons[season] = seasonName:upper()
@@ -614,7 +619,8 @@ function ExtendedProductionPoint:load(components, xmlFile, key, customEnvironmen
                 local closedText = xmlFile:getValue(string.format("%s.operatingConditions.activeSeasons.closedTexts#%s", key, seasonName))
 
                 if closedText ~= nil then
-                    local season = Season.getByName(seasonName)
+                    local upperSeasonName = seasonName:upper()
+            local season = Season[upperSeasonName]
 
                     if season ~= nil then
                         if self.extendedFeaturesInfoTables.seasons == nil then
@@ -1927,7 +1933,7 @@ function ExtendedProductionPoint:setProductionStatus(productionId, status, noEve
         local production = self.productionsIdToObj[productionId]
 
         if production ~= nil and production.extendedFeaturesAutoOff then
-            status = tonumber(status or ProductionPoint.PROD_STATUS.INACTIVE)
+            status = math.floor(tonumber(status or ProductionPoint.PROD_STATUS.INACTIVE))
 
             if ExtendedProductionPoint.AUTO_OFF_PROD_STATUS[status] and table.hasElement(self.activeProductions, production) then
                 self:setProductionState(productionId, false)
@@ -2310,7 +2316,7 @@ function AnimalScreenTrailerExtendedProduction:applySource(animalTypeIndex, anim
                         if self.animalMinimumAgeText == nil then
                             self.errorCallback(string.format("%s\nMinimum %s: %s", g_i18n:getText("shop_messageAnimalTypeNotSupported"), g_i18n:getText("ui_age"), g_i18n:formatNumMonth(minimumAge)))
                         else
-                            self.errorCallback(string.format(self.animalMinimumAgeText, minimumAge))
+                            self.errorCallback(string.format(self.animalMinimumAgeText), minimumAge)
                         end
 
                         return false
@@ -2318,7 +2324,7 @@ function AnimalScreenTrailerExtendedProduction:applySource(animalTypeIndex, anim
                         if self.animalMaximumAgeText == nil then
                             self.errorCallback(string.format("%s\nMaximum %s: %s", g_i18n:getText("shop_messageAnimalTypeNotSupported"), g_i18n:getText("ui_age"), g_i18n:formatNumMonth(maximumAge)))
                         else
-                            self.errorCallback(string.format(self.animalMaximumAgeText, maximumAge))
+                            self.errorCallback(string.format(self.animalMaximumAgeText), maximumAge)
                         end
 
                         return false
